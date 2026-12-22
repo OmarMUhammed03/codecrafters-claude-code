@@ -13,6 +13,8 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", default="512"))
+MAX_ITERATIONS = 10
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -27,33 +29,69 @@ def main():
     registry = ToolRegistry()
     registry.register(READ_TOOL)
 
-    try:
-        chat = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": args.p}],
-            tools=registry.to_tools_list(),
-            max_tokens=MAX_TOKENS,
-        )
-    except AuthenticationError:
-        print("Invalid OpenRouter API key or authentication failure.")
-        sys.exit(1)
-    except APIError as e:
-        print(f"OpenRouter API error: {e}")
-        sys.exit(1)
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    messages = [{"role": "user", "content": args.p}]
 
-    message = chat.choices[0].message
-    if chat.choices[0].finish_reason == "tool_calls":
-        tool_call = message.tool_calls[0]
+    for _ in range(MAX_ITERATIONS):
         try:
-            result = registry.dispatch(tool_call.function.name, tool_call.function.arguments)
-        except (ToolExecutionError, json.JSONDecodeError) as e:
-            print(str(e))
+            chat = client.chat.completions.create(
+                model=MODEL,
+                messages=messages,
+                tools=registry.to_tools_list(),
+                max_tokens=MAX_TOKENS,
+            )
+        except AuthenticationError:
+            print("Invalid OpenRouter API key or authentication failure.")
             sys.exit(1)
-        print(result)
-    else:
-        print("No tool calls made. Here's the response:")
-        print(message.content)
+        except APIError as e:
+            print(f"OpenRouter API error: {e}")
+            sys.exit(1)
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+
+        choice = chat.choices[0]
+        message = choice.message
+
+        # Record the assistant's reply so the next turn sees the tool calls.
+        assistant_message = {"role": "assistant", "content": message.content}
+        if message.tool_calls:
+            assistant_message["tool_calls"] = [
+                {
+                    "id": tool_call.id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_call.function.name,
+                        "arguments": tool_call.function.arguments,
+                    },
+                }
+                for tool_call in message.tool_calls
+            ]
+        messages.append(assistant_message)
+
+        if choice.finish_reason == "tool_calls":
+            # Execute each requested tool and feed the results back into the loop.
+            for tool_call in message.tool_calls:
+                try:
+                    result = registry.dispatch(
+                        tool_call.function.name, tool_call.function.arguments
+                    )
+                except (ToolExecutionError, json.JSONDecodeError) as e:
+                    print(str(e))
+                    sys.exit(1)
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": result,
+                    }
+                )
+            continue
+
+        # The model produced a final text answer: print it and exit.
+        print(message.content or "")
+        return
+
+    raise RuntimeError("agent loop exceeded max iterations without a final answer")
+
+
 if __name__ == "__main__":
     main()
