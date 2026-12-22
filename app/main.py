@@ -1,14 +1,13 @@
 import argparse
 import os
 import sys
-
+import json
 from openai import OpenAI, AuthenticationError, APIError
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
-
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
-
+MAX_TOKENS = int(os.getenv("MAX_TOKENS", default="512"))
 
 def main():
     p = argparse.ArgumentParser()
@@ -52,8 +51,19 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    print(chat.choices[0].message.content)
-
-
+    if(chat.choices[0].finish_reason == "tool_calls"):
+        tool_call = chat.choices[0].message.tool_calls[0]
+        if tool_call.function.name == "Read":
+            arguments = json.loads(tool_call.function.arguments)
+            file_path = arguments["file_path"]
+            try:
+                with open(file_path, "r") as f:
+                    file_contents = f.read()
+            except Exception as e:
+                print(f"Error reading file {file_path}: {e}")
+                sys.exit(1)
+            print(file_contents)
+    else:
+        print(chat.choices[0].message.content)
 if __name__ == "__main__":
     main()
