@@ -53,6 +53,7 @@ def main():
             sys.exit(1)
         print(result)
     else:
+        print("No tool calls made. Here's the response:")
         print(message.content)
 if __name__ == "__main__":
     main()
