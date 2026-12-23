@@ -1,37 +1,49 @@
 [![progress-banner](https://backend.codecrafters.io/progress/claude-code/021b4ce7-56a6-4474-95e3-6d4383283b58)](https://app.codecrafters.io/users/OmarMUhammed03?r=2qF)
 
-This is a starting point for Python solutions to the
-["Build Your own Claude Code" Challenge](https://codecrafters.io/challenges/claude-code).
+# Build Your own Claude Code (Python)
 
-Claude Code is an AI coding assistant that uses Large Language Models (LLMs) to
-understand code and perform actions through tool calls. In this challenge,
-you'll build your own Claude Code from scratch by implementing an LLM-powered
-coding assistant.
+A Python implementation of the [CodeCrafters "Build Your own Claude Code"](https://codecrafters.io/challenges/claude-code) challenge: an LLM-powered coding assistant that runs an agent loop and performs actions through tool calls over an OpenAI-compatible API.
 
-Along the way you'll learn about HTTP RESTful APIs, OpenAI-compatible tool
-calling, agent loop, and how to integrate multiple tools into an AI assistant.
+## What is done
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+- Agent loop with bounded iterations (`MAX_ITERATIONS`) in `app/main.py`.
+- OpenRouter integration via the OpenAI SDK (`OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`).
+- CLI entry point using `-p` for the prompt.
+- Tool system (`app/tools.py`): `Tool` dataclass, `ToolRegistry`, dispatch with argument validation.
+- Tools implemented:
+  - `Read` — read file contents.
+  - `Write` — write content to a file.
+  - `Bash` — execute a shell command and return output.
+- LSP transport client (`app/lsp_client.py`) for the LSP extension.
 
-# Passing the first stage
+## What is to be done
 
-The entry point for your `claude-code` implementation is in `app/main.py`. Study
-and uncomment the relevant code, and submit to pass the first stage:
+### Skills
+- Advertise skills to the LLM.
+- Invoke a skill by name.
+- Pass arguments to a skill.
+- Stack multiple skills.
+- Run a script bundled with a skill.
+- Let the model choose a skill.
+- Run a skill in a subagent.
+
+### Language Server Protocol
+- Add the LSP tool.
+- Find the implementation.
+- Find the affected callers.
+- Keep the analysis current.
+- Repair edits with diagnostics.
+
+## Running
+
+1. Ensure `uv` is installed.
+2. Set `OPENROUTER_API_KEY` (CodeCrafters sets this on submit).
+3. Run `./your_program.sh` (entry point `app/main.py`).
+
+## Submitting
 
 ```sh
 codecrafters submit
 ```
 
-# Stage 2 & beyond
-
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `uv` installed locally.
-2. Run `./your_program.sh` to run your program, which is implemented in
-   `app/main.py`.
-3. Local runs need your own [OpenRouter API key](https://openrouter.ai/keys) in
-   the `OPENROUTER_API_KEY` environment variable. CodeCrafters sets this when
-   you submit, so you don't need a key to pass stages.
-4. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+**Note**: If you're viewing this repo on GitHub, head over to [codecrafters.io](https://codecrafters.io) to try the challenge.
