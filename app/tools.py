@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict
+import subprocess
 
 
 class ToolExecutionError(Exception):
@@ -76,6 +77,17 @@ def write_tool_execute(arguments: Dict[str, Any]) -> str:
     except Exception as e:
         raise ToolExecutionError(f"Error writing to file {file_path}: {e}")
 
+def bash_tool_execute(arguments: Dict[str, Any]) -> str:
+    command = arguments.get("command")
+    if not command:
+        raise ToolExecutionError("Missing required argument: command")
+    try:
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise ToolExecutionError(f"Command failed with exit code {result.returncode}: {result.stderr}")
+        return result.stdout
+    except Exception as e:
+        raise ToolExecutionError(f"Error executing command '{command}': {e}")
 
 READ_TOOL = Tool(
     name="Read",
@@ -111,5 +123,21 @@ WRITE_TOOL = Tool(
         "required": ["file_path", "content"],
     },
     execute_fn=lambda args: write_tool_execute(args)
+)
+
+BASH_TOOL = Tool(
+    name="Bash",
+    description="Execute a bash command and return the output",
+    parameters={
+        "type": "object",
+        "properties": {
+            "command": {
+                "type": "string",
+                "description": "The bash command to execute",
+            }
+        },
+        "required": ["command"],
+    },
+    execute_fn=lambda args: bash_tool_execute(args)
 )
     
