@@ -63,6 +63,18 @@ def read_tool_execute(arguments: Dict[str, Any]) -> str:
             return f.read()
     except Exception as e:
         raise ToolExecutionError(f"Error reading file {file_path}: {e}")
+    
+def write_tool_execute(arguments: Dict[str, Any]) -> str:
+    file_path = arguments.get("file_path")
+    content = arguments.get("content")
+    if not file_path or content is None:
+        raise ToolExecutionError("Missing required arguments: file_path and content")
+    try:
+        with open(file_path, "w") as f:
+            f.write(content)
+        return f"Successfully wrote to {file_path}"
+    except Exception as e:
+        raise ToolExecutionError(f"Error writing to file {file_path}: {e}")
 
 
 READ_TOOL = Tool(
@@ -80,3 +92,24 @@ READ_TOOL = Tool(
     },
     execute_fn=read_tool_execute,
 )
+
+WRITE_TOOL = Tool(
+    name="Write",
+    description="Write content to a file",
+    parameters={
+        "type": "object",
+        "properties": {
+            "file_path": {
+                "type": "string",
+                "description": "The path to the file to write to",
+            },
+            "content": {
+                "type": "string",
+                "description": "The content to write to the file",
+            },
+        },
+        "required": ["file_path", "content"],
+    },
+    execute_fn=lambda args: write_tool_execute(args)
+)
+    

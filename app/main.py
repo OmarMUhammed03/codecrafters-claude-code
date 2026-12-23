@@ -4,16 +4,14 @@ import sys
 import json
 from openai import OpenAI, AuthenticationError, APIError
 
-try:
-    from .tools import ToolRegistry, READ_TOOL, ToolExecutionError
-except ImportError:
-    from tools import ToolRegistry, READ_TOOL, ToolExecutionError
+from app.tools import WRITE_TOOL, READ_TOOL, ToolRegistry, ToolExecutionError
+
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", default="512"))
-MAX_ITERATIONS = 10
+MAX_ITERATIONS = int(os.getenv("MAX_ITERATIONS", default="10"))
 
 
 def main():
@@ -28,6 +26,7 @@ def main():
 
     registry = ToolRegistry()
     registry.register(READ_TOOL)
+    registry.register(WRITE_TOOL)
 
     messages = [{"role": "user", "content": args.p}]
 
