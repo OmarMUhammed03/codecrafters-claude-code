@@ -5,6 +5,7 @@ import json
 from openai import OpenAI, AuthenticationError, APIError
 
 from app.tools import WRITE_TOOL, READ_TOOL, BASH_TOOL, ToolRegistry, ToolExecutionError
+from app.skills import SkillRegistry, build_initial_messages
 
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -28,7 +29,8 @@ def main():
     registry.register(READ_TOOL)
     registry.register(WRITE_TOOL)
     registry.register(BASH_TOOL)
-    messages = [{"role": "user", "content": args.p}]
+    skills = SkillRegistry.load()
+    messages = build_initial_messages(args.p, skills)
 
     for _ in range(MAX_ITERATIONS):
         try:

@@ -10,6 +10,7 @@ A Python implementation of the [CodeCrafters "Build Your own Claude Code"](https
 - OpenRouter integration via the OpenAI SDK (`OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`).
 - CLI entry point using `-p` for the prompt.
 - Tool system (`app/tools.py`): `Tool` dataclass, `ToolRegistry`, dispatch with argument validation.
+- Skills registry (`app/skills.py`): loads `.claude/skills/*/SKILL.md` metadata (name/description) only; `/skill` prompts load and attach the skill body for the model call.
 - Tools implemented:
   - `Read` — read file contents.
   - `Write` — write content to a file.
@@ -19,9 +20,6 @@ A Python implementation of the [CodeCrafters "Build Your own Claude Code"](https
 ## What is to be done
 
 ### Skills
-- Advertise skills to the LLM.
-- Invoke a skill by name.
-- Pass arguments to a skill.
 - Stack multiple skills.
 - Run a script bundled with a skill.
 - Let the model choose a skill.
